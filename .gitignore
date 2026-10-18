@@ -24,3 +24,6 @@ Thumbs.db
 
 # Claude Code local session state
 .claude/
+
+# ad-hoc runs from the Streamlit app
+results/ui_runs/

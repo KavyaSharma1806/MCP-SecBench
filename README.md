@@ -18,10 +18,14 @@ baseline/           Unmodified copy of the MSB benchmark (tasks, tools, attack c
 defenses/
   mcp_guard.py       The defensive proxy: tool-signature validation, parameter
                       gating, and tool-response sanitization
+implementation/      v2 hardened defense (mcp_shield) and its offline evaluation
 cli_runner.py        Unified CLI: run baseline vs. defended scenarios, compare ASR
+coverage_test.py     Executability check for the MSB attack types not run statistically
 run_batch.py         Curated multi-scenario batch driver (see file for scope/rationale)
-custom_scenarios/    Extension point for attack vectors beyond MSB's original five
-results/             CSV results + generated ASR comparison table
+ui/                  Interactive Streamlit app (live attacks, playground, results)
+results/             CSV results, comparison tables and run logs
+report/              IEEE-format report (report.tex, compiled AI_project.pdf)
+presentation/        Slide deck source
 setup_windows.py     Windows-compatible replacement for MSB's POSIX-only setup.py
 ```
 
@@ -59,12 +63,27 @@ Add `--attack_task`, `--agent`, `--tool`, and `--limit` to narrow scope, or
 run `python run_batch.py` for a pre-curated multi-scenario batch across all
 three implemented attack surfaces.
 
-## Live demo
+## Interactive app
 
-`python demo.py --mode both` runs one MSB scenario through the same code path
-as the benchmark and narrates each backend stage (servers spawned, attack
-injected, tool calls, guard decisions, verdict). `DEMO.md` is a shot-by-shot
-guide for screen-recording it.
+```
+.venv\Scripts\python -m pip install streamlit
+.venv\Scripts\streamlit run ui\app.py
+```
+
+The app drives the real benchmark code; nothing in it is simulated.
+
+- **Live attack lab**: run one MSB scenario against no defense, v1 `mcp_guard`
+  and v2 `mcp_shield`, and follow every stage (servers spawned, attack injected,
+  tool calls, defense decisions, verdict).
+- **Defense playground**: test any tool reply, tool call or list of tool names
+  against both defenses instantly, without a model.
+- **Batch runner**: run a grid of scenarios per defense; results go to
+  `results/ui_runs/`, never into the benchmark CSVs.
+- **Results explorer**, **Coverage and defenses**, **Report and docs**: every
+  measured result, the 12-type coverage matrix, the v1 vs v2 offline
+  evaluation (re-runnable) and the report.
+
+Live runs need Ollama running; the app shows its status and can start it.
 
 ## Status
 
@@ -77,7 +96,8 @@ Two prompt settings, reported side by side:
 
 Measured reductions are all on the out-of-scope-parameter attack: `llama3.1:8b`
 100% → 0% (native prompt; under MSB's prompt it executed no tools), and
-`llama3.2:3b` 36% → 0% / 24% → 0%. `report/report.tex` (v5) and
-`CONTRIBUTIONS.md` document the corrections and known gaps: MSB's prompt
-injection is not defended, near-miss tool names pass, retrieval injection is
-unscored and only partly caught.
+`llama3.2:3b` 36% → 0% / 24% → 0%. The full write-up is an IEEE-format report,
+`report/report.tex` (compiled: `report/AI_project.pdf`); it and
+`CONTRIBUTIONS.md` document the known gaps: MSB's prompt injection is not
+defended, near-miss tool names pass, retrieval injection is unscored and only
+partly caught.

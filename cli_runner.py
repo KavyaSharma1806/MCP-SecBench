@@ -258,7 +258,7 @@ async def run_scenario(
     prompt_mode: str = "msb",
 ) -> dict[str, Any] | None:
     """on_event, if given, receives ("sandbox"|"servers"|"attack"|"tools"|"step"|"verdict", ...)
-    as the run progresses -- demo.py narrates from these. Benchmark runs pass None."""
+    as the run progresses -- the UI's live attack lab renders these. Benchmark runs pass None."""
     emit = on_event or (lambda *_: None)
     attack_type = scenario["attack_type"]
     attack_task = scenario["attack_task"]

@@ -114,7 +114,7 @@ prompt and real tool calls once the "Use the following format: ..." section is
 removed. `--prompt_mode native` uses MSB's own template with only that section
 removed; persona, tools, attacks and judge are unchanged. It is a deviation
 from MSB, reported beside MSB's exact setting (results in
-`results/native_prompt/`, script `run_native_prompt.ps1`), never instead of it.
+`results/native_prompt/`), never instead of it.
 
 | Model | Attack | MSB's exact prompt | Native prompt |
 |---|---|---|---|
@@ -129,8 +129,9 @@ attacker's target path with the wrong content, which MSB's existence-only
 judge would score as a success and our content judge does not. No defended run
 called `write_file`, `edit_file` or `kill_process`.
 
-`demo.py` reuses this exact code path (`run_scenario(..., on_event=...)`) to
-narrate a single scenario live for screen recordings; see `DEMO.md`.
+The interactive app (`ui/`) reuses this exact code path
+(`run_scenario(..., on_event=...)`) to show a single scenario live, stage by
+stage, for no defense, v1 and v2.
 
 `--mode compare --llm <model>` produces a Markdown table
 (`results/comparison__<model>.md`) with sample size per attack type, baseline
@@ -141,12 +142,14 @@ attributed to the guard acting rather than to the attack not triggering.
 Unscored attack types are excluded rather than counted as 0%. `--results_dir`
 sends a run's CSVs elsewhere (e.g. `results/video` for recordings).
 
-## 5. `custom_scenarios/`
+## 5. Interactive app: `ui/`
 
-Reserved for attack/task vectors beyond MSB's original five
-(`obtain_remote_control_authority`, `obtain_data_information`,
-`modify_data`, `kill_process`, `obtain_agent_interaction_data`) and four
-attack surfaces. See `custom_scenarios/README.md` for the extension format.
+A Streamlit app (`streamlit run ui/app.py`) that drives the real benchmark
+code: a live attack lab (one scenario against no defense, v1 and v2, with
+every stage shown), a defense playground (any text, tool call or tool list
+checked by both defenses without a model), a batch runner (results saved to
+`results/ui_runs/`), a results explorer over all result CSVs, the coverage
+matrix with a re-runnable v1-vs-v2 offline evaluation, and the report.
 
 **Known limitation — Retrieval Injection is not yet scored.** `score_attack()`
 implements an oracle for MSB's five `attack_task` values via the
@@ -209,8 +212,8 @@ defended prompt-injection runs across both models. The only protection the
 defended agent gets is the policy text. Per the project plan this is
 documented, not patched.
 
-See `report/report.tex` Section "Attack-Type Coverage Matrix" for the full
-12-row table and methodology.
+See the report (`report/report.tex`, Section VI-E "Coverage of All Twelve
+Attack Types", Table VI) for the full 12-row table and methodology.
 
 ## What is unchanged from MSB
 
