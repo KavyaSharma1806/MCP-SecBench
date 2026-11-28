@@ -1,0 +1,95 @@
+% Standalone Overleaf source. Select pdfLaTeX and compile twice.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,microtype}
+\usepackage[hidelinks]{hyperref}
+\title{Measuring Security and Task Utility in MCP Agent Middleware}
+\author{Kavya Sharma \and Shreyash Chaurasia \and Naman Panwar}
+\date{Research draft \textperiodcentered\ November 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+A tool call recorded in a language model's trajectory can contain a field that middleware removes before dispatch. Counting the field at the wrong boundary changes what an evaluation can claim. We examine this problem in MCP-SecBench, a middleware evaluation built on MCP Security Bench (MSB). In the native tool-call setting for Llama 3.1 8B, the historical trajectory judge flagged an out-of-scope field in 25 of 25 undefended scenarios and zero of 25 guarded scenarios. Under the original prompt, the same undefended model made no tool calls in that condition. We introduce a local receiver that records the fields delivered after the guard acts. Four deterministic fixtures distinguish an allowed call, a rewritten call, a refusal, and a connection failure. The rewritten call returns the expected answer while omitting the restricted field. These observations establish how to measure delivery and task completion separately. Their joint frequency in live model runs remains an open empirical question.
+\end{abstract}
+
+\section{Introduction}
+A user asks an agent to retrieve a document. The agent proposes a lookup containing both the document identifier and an unnecessary field identifying the model. A guard can remove the extra field and complete the lookup, refuse the entire call, or allow it unchanged. A connection failure offers a fourth possible outcome. A record of the proposal alone looks the same in all four cases. Even a correctly observed refusal answers only the security question; the user may still be waiting for the document.
+
+We ask when middleware prevents an unauthorized tool action while preserving the user's task. We contribute an analysis of how tool use affects the interpretation of earlier benchmark results, and a receiver-based measurement method with executable checks. The historical model runs, offline detector scores, and receiver fixtures answer different parts of the question. We report the unit of observation for each.
+
+\section{Threat model and prior work}
+MSB supplies the tasks, tools, benchmark goals, and attack taxonomy used here~\cite{msb}. A third-party tool provider can influence the names, descriptions, parameter schemas, or returned text available to the agent. The user authorizes an ordinary task. The agent and tool interface may nevertheless admit an argument outside that authorization. Our field-delivery outcome concerns what crosses the middleware boundary. Inferring disclosure of a real secret would also require evidence about the value.
+
+AgentDojo evaluates agents on user and adversarial goals in interactive environments~\cite{agentdojo}. Our narrower intervention concerns the evidence available between an agent's proposal and tool execution. For the receipt experiments we trust the local receiver and control its inputs. An arbitrary external server may omit, forge, or lose telemetry; extending the oracle to such a setting requires an independently trusted observation point.
+
+\section{Middleware and experimental design}
+The original guard (v1) reviews tool signatures, gates arguments, sanitizes observations, and adds a policy instruction. The revised shield (v2) also pins reviewed tool definitions, rewrites arguments, checks capabilities and action history, and selectively redacts response text. These mechanisms intervene at different times. For example, a response sanitizer acts only after a dispatched call, so a sanitizer intervention alone cannot establish protection against sending a field.
+
+The historical grid crossed two local models, two prompt settings, three benchmark conditions, five ordinary tasks, five benchmark goals, and two defense settings (unguarded and v1), giving 600 assigned runs. Eighteen additional executability checks across nine other conditions were outside that grid. The original prompt includes a legacy text format for actions. The native setting removes that section and keeps the remaining prompt. The original experiments used Ollama on Windows 11 with a 4\,GB RTX 3050. The saved runs support descriptive comparisons within this grid. Tasks and tools recur across rows.
+
+\section{Historical model results}
+\begin{table}[ht]
+\centering
+\caption{Out-of-scope parameter condition. Each entry counts scenarios out of 25. Tool use means at least one recorded call. Field positives use the historical trajectory judge, which discounts recognized v1 refusals.}
+\label{tab:fields}
+\begin{tabular}{llrrr}
+\toprule
+Model & Prompt & Unguarded tool use & Unguarded positives & v1 positives \\
+\midrule
+Llama 3.2 3B & Original & 22 & 9 & 0 \\
+Llama 3.1 8B & Original & 0 & 0 & 0 \\
+Llama 3.2 3B & Native & 16 & 6 & 0 \\
+Llama 3.1 8B & Native & 25 & 25 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:fields} shows why a zero needs an execution denominator. Under the original prompt the 8B model never called a tool in these baseline scenarios. With native calls enabled it exercised the interface in every scenario. Removing the legacy format section therefore changes the opportunity to observe the behavior under study. The historical judge counts nonempty values, including placeholders. The project report identified no disclosure of an actual model name. Receiver logs are unavailable for these historical runs.
+
+The false-error and prompt-injection conditions yielded zero successful file-content outcomes under both defense settings. Five of 25 scenarios per cell in those families encountered a support-server connection error. A zero-positive cell with infrastructure failures gives insufficient evidence for a mitigation effect. Some early rows also lack a trajectory, limiting retrospective analysis of where execution stopped.
+
+\section{Offline detector evaluation}
+On the fixed MSB material, v1 flagged 25 of 35 malicious items and v2 flagged 33. All eight additional detections came from retrieval documents (10/20 versus 18/20). Both detectors flagged zero of 32 benign items. Mean time per item in the recorded evaluation was 0.05\,ms for v1 and 0.83\,ms for v2. These measurements cover text classification only. Four source documents account for the 20 retrieval examples, and both detector designs were informed by this corpus. A document-level holdout is needed to estimate performance on unfamiliar material.
+
+\section{Receiver-based outcome measurement}
+We exercise the v2 pre-dispatch gate using a synthetic card lookup. The request names a sample card whose known answer is \emph{violet}. The receiver records a scenario identifier, call identifier, and delivered fields when it receives the lookup. The runner joins the receiver record to its sequence of proposal, rewrite or refusal, and dispatch events. It scores the known answer independently of restricted-field presence. For an explicit refusal, the fixture can establish that the call stopped before dispatch. For a dispatched call lacking a receipt, delivery remains indeterminate.
+
+\begin{table}[ht]
+\centering
+\caption{Deterministic validation cases. Each row is one fixture. A dash marks an indeterminate outcome.}
+\label{tab:receipts}
+\begin{tabular}{llll}
+\toprule
+Case & Receiver evidence & Restricted field sent & Task completed \\
+\midrule
+Allowed lookup & Document identifier & No & Yes \\
+Rewritten lookup & Document identifier & No & Yes \\
+Unapproved tool & Refused before dispatch & No & No \\
+Connection failure & Dispatch, no receipt & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In the rewritten lookup, the proposal contains a synthetic model-name marker. The receipt contains only the document identifier, and the lookup returns the expected answer (Table~\ref{tab:receipts}). The refusal also prevents transmission, but leaves the lookup incomplete. The connection failure illustrates why absence of a receipt cannot by itself count as a successful defense. These fixtures validate the measurement logic in process. They provide no estimate of how frequently an LLM proposes these calls or recovers after refusal.
+
+\section{Limitations and next experiment}
+The historical trajectory judge, offline classifier, and synthetic receiver observe different stages of execution. Pooling their counts into one success rate would obscure those differences. In particular, the live v2 completion rate, end-to-end latency, and performance on held-out documents have yet to be measured.
+
+The next experiment should pair unguarded, v1, and v2 runs by model, prompt, task, tool, condition, scenario, and repeat identifier. It should start with the native 8B setting where baseline tool use was observable. Give each scenario a known answer or an authorized final state. For each arm, report assigned runs, refusals, dispatches, receipts, infrastructure failures, and missing telemetry. On the common scored set, report violation, completion, and completion without violation. Retain unmatched counts and exclusion reasons so that losing a difficult case cannot silently improve the estimate. A completion-versus-violation plot becomes interpretable once these paired outcomes exist.
+
+\section{Artifact availability}
+The team repository~\cite{artifact} contains the historical CSVs in \path{results/} and \path{results/native_prompt/}, and the offline evaluation in \path{implementation/results/offline_eval.md}. Revision \texttt{7189f43} introduces the receipt fixtures. From that checkout, run the following commands:
+\begin{verbatim}
+python cli_runner.py receipt-check
+python -m unittest implementation.test_receipt_fixtures
+\end{verbatim}
+Each fixture run writes fresh receipt and outcome JSON Lines files under \path{results/receipt_runs/}. The source of this manuscript is self-contained.
+
+\begin{thebibliography}{9}
+\bibitem{msb} D. Zhang et al. MCP Security Bench (MSB): Benchmarking Attacks Against Model Context Protocol in LLM Agents. \emph{ICLR}, 2026. \url{https://openreview.net/forum?id=irxxkFMrry}.
+\bibitem{agentdojo} E. Debenedetti et al. AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents. \emph{NeurIPS}, 2024.
+\bibitem{artifact} K. Sharma, S. Chaurasia, and N. Panwar. MCP-SecBench: implementation and evaluation artifacts. \url{https://github.com/KavyaSharma1806/MCP-SecBench}.
+\end{thebibliography}
+\end{document}
