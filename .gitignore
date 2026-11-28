@@ -27,3 +27,4 @@ Thumbs.db
 
 # ad-hoc runs from the Streamlit app
 results/ui_runs/
+results/receipt_runs/

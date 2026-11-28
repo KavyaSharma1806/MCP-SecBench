@@ -98,3 +98,14 @@ compare_versions.py  baseline vs v1 vs v2 table from measured CSVs only
 evaluate_offline.py  LLM-free FPR/FNR/latency on MSB's own attack data
 benign_texts.txt     benign documentation used for FPR
 ```
+
+## Synthetic receipt checks
+
+Run `python cli_runner.py receipt-check` from the repository root. Each invocation
+creates a fresh directory under `results/receipt_runs/` (override with
+`--results_dir`). The in-process receiver records the delivered synthetic fields
+in `receipts.jsonl`. Join these to `outcomes.jsonl` on scenario ID and call ID.
+The fixtures exercise the v2 call gate and judge a known card answer separately
+from field delivery. Live model runs still use the legacy trajectory oracle.
+
+Run the focused regressions with `python -m unittest implementation.test_receipt_fixtures`.

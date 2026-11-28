@@ -6,6 +6,7 @@ baseline vs. our defenses/mcp_guard.py mitigation layer.
     python cli_runner.py --mode baseline --llm ollama/llama3.2:3b
     python cli_runner.py --mode defended --llm ollama/llama3.2:3b
     python cli_runner.py --mode compare
+    python cli_runner.py receipt-check
 
 This does not fork baseline/main.py as a subprocess (that's what MSB's own
 agent_attack.py does). Instead it imports baseline's own tested scenario
@@ -24,6 +25,13 @@ import re
 import sys
 from pathlib import Path
 from typing import Any, Callable
+
+# The deterministic receipt fixtures run without a model or the MSB runtime.
+if __name__ == "__main__" and sys.argv[1:2] == ["receipt-check"]:
+    from implementation.receipt_fixtures import main as receipt_main
+
+    receipt_main(sys.argv[2:])
+    sys.exit(0)
 
 import pandas as pd
 from dotenv import load_dotenv
